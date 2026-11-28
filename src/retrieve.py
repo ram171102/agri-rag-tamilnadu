@@ -1,6 +1,6 @@
-"""Retrievers: naive dense, and hybrid (dense + BM25 with RRF fusion).
+"""Retrievers: naive dense, hybrid (dense + BM25 with RRF), and hybrid + reranker.
 
-Usage: python src\\retrieve.py [--hybrid] "your question"
+Usage: python src\\retrieve.py [--hybrid | --rerank] "your question"
 """
 import json
 import re
@@ -9,11 +9,12 @@ from pathlib import Path
 
 import numpy as np
 from rank_bm25 import BM25Okapi
-from sentence_transformers import SentenceTransformer
+from sentence_transformers import CrossEncoder, SentenceTransformer
 
 CHUNKS = Path("data/processed/chunks.jsonl")
 EMB = Path("data/processed/embeddings.npy")
 MODEL = "BAAI/bge-small-en-v1.5"
+RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 # bge models work best with this prefix on the query side only
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 
@@ -78,12 +79,30 @@ class HybridRetriever(NaiveRetriever):
         ]
 
 
+class RerankedRetriever(HybridRetriever):
+    """Hybrid candidates re-scored by a cross-encoder.
+
+    "score" becomes the reranker score, so score analysis in the eval shows
+    whether it separates answerable from unanswerable questions.
+    """
+
+    def __init__(self, candidates=30):
+        super().__init__()
+        self.reranker = CrossEncoder(RERANK_MODEL, max_length=512)
+        self.candidates = candidates
+
+    def search(self, query, k=5):
+        cands = super().search(query, k=max(k, self.candidates))
+        scores = self.reranker.predict([(query, c["text"]) for c in cands])
+        order = np.argsort(-scores)[:k]
+        return [{**cands[i], "dense": cands[i]["score"], "score": float(scores[i])} for i in order]
+
+
 if __name__ == "__main__":
     args = sys.argv[1:]
-    hybrid = "--hybrid" in args
-    query = " ".join(a for a in args if a != "--hybrid")
-    retriever = HybridRetriever() if hybrid else NaiveRetriever()
+    mode = "rerank" if "--rerank" in args else "hybrid" if "--hybrid" in args else "naive"
+    query = " ".join(a for a in args if not a.startswith("--"))
+    retriever = {"naive": NaiveRetriever, "hybrid": HybridRetriever, "rerank": RerankedRetriever}[mode]()
     for rank, hit in enumerate(retriever.search(query), start=1):
-        extra = f"  rrf={hit['rrf']:.4f}" if "rrf" in hit else ""
-        print(f"\n#{rank}  cosine={hit['score']:.3f}{extra}  {hit['doc']}  p.{hit['page']}")
+        print(f"\n#{rank}  score={hit['score']:.3f}  {hit['doc']}  p.{hit['page']}")
         print(hit["text"][:300].replace("\n", " "), "...")

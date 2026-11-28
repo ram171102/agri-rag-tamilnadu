@@ -15,14 +15,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-
-from src.retrieve import HybridRetriever, NaiveRetriever  # noqa: E402  # noqa: E402
+from src.retrieve import HybridRetriever, NaiveRetriever, RerankedRetriever  # noqa: E402
 
 GOLDEN = ROOT / "eval" / "golden_set.jsonl"
 CHUNKS = ROOT / "data" / "processed" / "chunks.jsonl"
 RESULTS = ROOT / "eval" / "results"
-METHODS = {"naive": NaiveRetriever, "hybrid": HybridRetriever}
 
+METHODS = {"naive": NaiveRetriever, "hybrid": HybridRetriever, "rerank": RerankedRetriever}
 
 def load_pages():
     pages = set()
