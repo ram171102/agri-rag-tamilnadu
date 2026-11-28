@@ -39,8 +39,6 @@ Compare three retrieval methods on the same evaluation set:
 
 ## Status
 
-## Status
-
 - [x] Corpus collection
 - [x] Ingestion and chunking
 - [x] Naive baseline
