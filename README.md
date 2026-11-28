@@ -39,22 +39,63 @@ Compare three retrieval methods on the same evaluation set:
 
 ## Status
 
-- [ ] Corpus collection
-- [ ] Ingestion and chunking
-- [ ] Naive baseline
-- [ ] Golden evaluation set (50+ questions)
-- [ ] Hybrid retrieval
-- [ ] Reranker
+## Status
+
+- [x] Corpus collection
+- [x] Ingestion and chunking
+- [x] Naive baseline
+- [x] Golden evaluation set (50 questions)
+- [x] Hybrid retrieval
+- [x] Reranker
+- [ ] Grounded answer generation (local LLM, citations)
 - [ ] Faithfulness evaluation
 - [ ] FastAPI, Docker, live demo
 
 ## Results
 
-Coming soon.
+Evaluated on 50 questions (38 answerable, 12 unanswerable). A page counts as
+retrieved if it appears in the top 5 results; relevance is judged at
+(document, page) level.
+
+| Method | Hit@5 | Recall@5 | MRR@5 |
+|---|---|---|---|
+| Naive (dense) | 0.68 | 0.46 | 0.54 |
+| Hybrid (BM25 + dense, RRF) | 0.84 | 0.67 | 0.67 |
+| Hybrid + cross-encoder reranker (ms-marco-MiniLM-L-6-v2, top 30) | 0.92 | 0.74 | 0.71 |
+
+The reranker raised Hit@5 (it recovered 3 of the 6 questions the hybrid
+retriever missed) but changed the rank of the correct page in both directions:
+10 questions improved and 8 got worse. The MRR gain is therefore small. A
+larger reranker (bge-reranker-base) was too slow on CPU to evaluate.
+
+Labels were audited against the source pages after the first run. Before the
+audit, scheme questions were labelled against the citizen charters only; the
+same schemes also appear in the policy notes and budget speech. All methods
+were re-scored with the corrected labels.
+
+With 38 answerable questions, one question moves Hit@5 by about 0.03, so
+small differences should not be over-read.
+
+### Unanswerable questions
+
+The reranker score clearly separates off-topic questions (cricket, bitcoin,
+fever) from answerable ones, but not questions that are close to the corpus
+domain with no answer in it (for example the paddy procurement price in Kerala,
+or documents needed for crop insurance). Those scored like answerable
+questions, so a score threshold alone is not enough to return "Answer not found".
 
 ## Limitations
 
-To be updated during development.
+- Chunks do not cross page boundaries, so an answer that spans two pages is split.
+- Table cells are flattened into plain text, so numeric columns can lose alignment.
+- Only English text is indexed. Pages with Tamil script were skipped.
+- The TNAU Crop Production Guide used here does not cover horticulture crops
+  such as onion, banana and tomato.
+- The same scheme can have different values in different years (for example
+  farm pond subsidy in the 2021-22 and 2022-23 charters), and the guide itself
+  gives different values in different sections, so answers must be read with
+  their page citation.
+- Tanglish questions (n=5) are too few to draw conclusions.
 
 ## Disclaimer
 
