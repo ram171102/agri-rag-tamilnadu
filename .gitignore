@@ -228,3 +228,5 @@ data/processed/*.jsonl
 data/processed/*.npy
 
 eval/worksheet.txt
+
+gen_check.txt
