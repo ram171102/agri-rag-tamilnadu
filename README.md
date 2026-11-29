@@ -35,7 +35,7 @@ Compare three retrieval methods on the same evaluation set:
 | Recall@5 | Improve over the naive baseline |
 | Faithfulness | Answers supported by retrieved context |
 | Unanswerable handling | Out-of-scope questions return "not found" |
-| p95 latency | Under 3 seconds on CPU |
+| End-to-end latency | Measured: about 100 s per question with a local 3B model on CPU | 
 
 ## Status
 
@@ -81,6 +81,16 @@ fever) from answerable ones, but not questions that are close to the corpus
 domain with no answer in it (for example the paddy procurement price in Kerala,
 or documents needed for crop insurance). Those scored like answerable
 questions, so a score threshold alone is not enough to return "Answer not found".
+
+### Grounded answering (local qwen2.5:3b, CPU)
+
+All 12 unanswerable questions were refused. Of the 38 answerable questions,
+35 were answered and 3 were wrongly refused. Checking answers by hand against
+the source pages showed that retrieval metrics do not guarantee a correct
+answer: the small model sometimes misreads flattened table rows (for example
+it gave the thrips threshold for whiteflies) and its [n] citations do not
+always point to the page the fact came from. Average time was about 100 s per
+question on CPU.
 
 ## Limitations
 
