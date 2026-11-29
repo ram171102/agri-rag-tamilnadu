@@ -3,6 +3,7 @@
 Usage: python src\\generate.py "How is blast disease controlled in paddy?"
 """
 import json
+import os
 import re
 import sys
 import urllib.error
@@ -13,8 +14,8 @@ try:
 except ModuleNotFoundError:  # run directly as a script from src\
     from retrieve import RerankedRetriever
 
-LLM = "qwen2.5:3b"
-OLLAMA_URL = "http://localhost:11434/api/chat"
+LLM = os.environ.get("OLLAMA_MODEL", "qwen2.5:3b")
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434/api/chat")
 NOT_FOUND = "Answer not found"
 
 SYSTEM = (
@@ -38,6 +39,18 @@ def build_messages(question, hits):
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
 
 
+def to_source(h):
+    """Public view of a retrieved chunk (page numbers are PDF pages)."""
+    return {
+        "doc": h["doc"],
+        "title": h["title"],
+        "year": h["year"],
+        "page": h["page"],
+        "score": round(h["score"], 2),
+        "snippet": h["text"][:400],
+    }
+
+
 def ask_ollama(messages, model=LLM, num_ctx=6144):
     # num_ctx matters: Ollama's default context is small and silently cuts the passages.
     body = {
@@ -54,8 +67,8 @@ def ask_ollama(messages, model=LLM, num_ctx=6144):
     try:
         with urllib.request.urlopen(req, timeout=900) as resp:
             return json.loads(resp.read())["message"]["content"].strip()
-    except urllib.error.URLError as e:
-        raise SystemExit(f"Cannot reach Ollama at {OLLAMA_URL} ({e}). Start Ollama and retry.")
+    except (urllib.error.URLError, TimeoutError) as e:
+        raise RuntimeError(f"Cannot reach Ollama at {OLLAMA_URL} ({e}). Start Ollama and retry.")
 
 
 def is_refusal(answer):
@@ -63,17 +76,14 @@ def is_refusal(answer):
 
 
 class Answerer:
-    def __init__(self, k=5, min_score=None, model=LLM):
-        self.retriever = RerankedRetriever()
+    def __init__(self, k=5, min_score=None, model=LLM, retriever=None):
+        self.retriever = retriever or RerankedRetriever()
         self.k, self.min_score, self.model = k, min_score, model
 
-    def answer(self, question):
-        hits = self.retriever.search(question, k=self.k)
+    def answer(self, question, k=None):
+        hits = self.retriever.search(question, k=k or self.k)
         top_score = hits[0]["score"]
-        sources = [
-            {"doc": h["doc"], "page": h["page"], "year": h["year"], "score": round(h["score"], 2)}
-            for h in hits
-        ]
+        sources = [to_source(h) for h in hits]
         base = {"question": question, "top_score": round(top_score, 3), "sources": sources}
 
         if self.min_score is not None and top_score < self.min_score:
@@ -94,7 +104,10 @@ class Answerer:
 
 if __name__ == "__main__":
     question = " ".join(sys.argv[1:])
-    result = Answerer().answer(question)
+    try:
+        result = Answerer().answer(question)
+    except RuntimeError as e:
+        sys.exit(str(e))
     print("\n" + result["answer"])
     print("\nCited sources:")
     for s in result["cited"] or []:
