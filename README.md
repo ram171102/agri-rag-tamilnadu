@@ -89,15 +89,19 @@ top 5 reranked passages, with citations and an instruction to reply
 "Answer not found" when the passages do not contain the answer.
 
 All 12 unanswerable questions were refused, including questions close to the
-corpus domain such as the paddy procurement price in Kerala. Of the 38
-answerable questions, 35 were answered and 3 were wrongly refused. Average
-time was about 100 s per question on CPU.
+corpus domain such as the paddy procurement price in Kerala. Three answerable
+questions were wrongly refused.
 
-Retrieval metrics do not guarantee a correct answer. Checking 11 answers by
-hand against the source pages found that the small model sometimes misreads
-flattened table rows (for example it gave the thrips threshold for
-whiteflies), and its [n] citations do not always point to the page a fact
-came from.
+All 35 answers were checked by hand against the source PDFs
+(`eval/results/generation_grades.csv`): 21 were fully correct, 6 partly
+correct, 1 hedged and 7 wrong. A cited page supported the stated claim in 23
+of 35 answers.
+
+Errors came from three sources. The small model mixed up neighbouring items
+in flattened tables (for example it gave the thrips threshold for whiteflies).
+All three cross-year comparison questions were answered wrongly. Only 1 of 5
+Tanglish questions was answered correctly. Average time was about 100 s per
+question on CPU.
 
 ## Limitations
 
@@ -115,6 +119,8 @@ came from.
   page, so answers should be checked against the cited source.
 - Generation takes about 100 s per question on CPU, which is too slow for a
   live public demo without a GPU or a smaller model.
+- Page citations use the PDF page number, which differs from the printed page
+  number (for example PDF page 77 is printed page 65).
 
 ## Disclaimer
 
