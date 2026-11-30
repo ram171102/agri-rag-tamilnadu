@@ -230,3 +230,6 @@ data/processed/*.npy
 eval/worksheet.txt
 
 gen_check.txt
+
+desktop.ini
+Thumbs.db
