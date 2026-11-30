@@ -15,10 +15,9 @@ incorrectly, which can lead to crop loss.
 
 Build a question-answering system over official agriculture documents that:
 
-- Cites the source document and page for every answer
-- Responds "Answer not found" instead of guessing when the documents
-  do not contain the answer
-- Supports queries in English and Tamil/Tanglish
+- Cites the source document and page for its answers
+- Responds "Answer not found" instead of guessing when the documents do not contain the answer
+- Accepts Tanglish questions (measured to be weak, see Results)
 
 ## Approach
 
@@ -30,13 +29,13 @@ Compare three retrieval methods on the same evaluation set:
 
 ## Success Metrics
 
-| Metric | Goal |
-|---|---|
-| Recall@5 | Improve over the naive baseline |
-| Faithfulness | Answers supported by retrieved context |
-| Unanswerable handling | Out-of-scope questions return "not found" |
-| Retrieval + rerank latency | Measured: median 4.0 s, p95 7.9 s (CPU, warm). The original goal of p95 under 3 s was not met |
-| Answer generation latency | Measured: about 100 s per question (local 3B model, CPU) |
+| Metric | Goal | Result |
+|---|---|---|
+| Recall@5 | Improve over the naive baseline | 0.46 (naive) to 0.74 (hybrid + reranker) |
+| Faithfulness | Answers supported by retrieved context | 21 of 35 answers fully correct (manual check) |
+| Unanswerable handling | Out-of-scope questions return "not found" | 12 of 12 refused; 3 answerable questions wrongly refused |
+| Retrieval + rerank latency | p95 under 3 s on CPU | median 4.0 s, p95 7.9 s (goal not met) |
+| Answer generation latency | none set | about 100 s per question (local 3B model, CPU) |
 
 ## Status
 
@@ -47,8 +46,26 @@ Compare three retrieval methods on the same evaluation set:
 - [x] Hybrid retrieval
 - [x] Reranker
 - [x] Grounded answer generation (local LLM, citations)
-- [ ] Faithfulness evaluation
+- [x] Faithfulness evaluation
 - [ ] FastAPI, Docker, live demo
+## Demo
+
+![Streamlit UI](docs/ui.png)
+
+The UI has two modes: "Find pages" returns the closest pages quickly, and
+"Write an answer" asks a local 3B model for a cited answer (about 100 s on CPU).
+
+## Run it
+
+Needs Python 3.12. The answer mode also needs Ollama with `qwen2.5:3b`.
+
+1. Download the PDFs listed in `data/sources.csv` into `data/raw/`.
+2. `pip install -r requirements.txt`
+3. `python src\ingest.py`, then `python src\index.py`
+4. `uvicorn src.api:app --port 8000`
+5. `streamlit run app\streamlit_app.py`
+
+Evaluation: `python eval\run_retrieval_eval.py --method rerank`
 
 ## Results
 
