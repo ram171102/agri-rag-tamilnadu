@@ -35,7 +35,8 @@ Compare three retrieval methods on the same evaluation set:
 | Recall@5 | Improve over the naive baseline |
 | Faithfulness | Answers supported by retrieved context |
 | Unanswerable handling | Out-of-scope questions return "not found" |
-| End-to-end latency | Measured: about 100 s per question with a local 3B model on CPU | 
+| Retrieval + rerank latency | Measured: median 4.0 s, p95 7.9 s (CPU, warm). The original goal of p95 under 3 s was not met |
+| Answer generation latency | Measured: about 100 s per question (local 3B model, CPU) |
 
 ## Status
 
@@ -121,6 +122,9 @@ question on CPU.
   live public demo without a GPU or a smaller model.
 - Page citations use the PDF page number, which differs from the printed page
   number (for example PDF page 77 is printed page 65).
+- Retrieval with the cross-encoder reranker takes about 4 s per query on CPU
+  (reranking 30 candidates). Fewer candidates would be faster but was not
+  evaluated.
 
 ## Disclaimer
 
