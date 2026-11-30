@@ -45,9 +45,9 @@ Compare three retrieval methods on the same evaluation set:
 - [x] Golden evaluation set (50 questions)
 - [x] Hybrid retrieval
 - [x] Reranker
-- [x] Grounded answer generation (local LLM, citations)
-- [x] Faithfulness evaluation
-- [ ] FastAPI, Docker, live demo
+- [x] FastAPI service and Streamlit UI
+- [ ] Docker image (Dockerfile written, not tested)
+- [ ] Public live demo
 ## Demo
 
 ![Streamlit UI](docs/ui.png)
