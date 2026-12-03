@@ -46,7 +46,7 @@ Compare three retrieval methods on the same evaluation set:
 - [x] Hybrid retrieval
 - [x] Reranker
 - [x] FastAPI service and Streamlit UI
-- [ ] Docker image (Dockerfile written, not tested)
+- [ ] Docker image (Dockerfile written, build checked in CI, not run locally)
 - [ ] Public live demo
 ## Demo
 
@@ -66,6 +66,12 @@ Needs Python 3.12. The answer mode also needs Ollama with `qwen2.5:3b`.
 5. `streamlit run app\streamlit_app.py`
 
 Evaluation: `python eval\run_retrieval_eval.py --method rerank`
+
+### Docker
+
+A `Dockerfile` for the API is included, and its build is checked by GitHub
+Actions on every push. The container has not been run locally, and it does not
+contain the data or models (the processed data is meant to be mounted).
 
 ## Results
 
